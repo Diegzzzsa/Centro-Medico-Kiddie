@@ -3,8 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#1d3461">
+  <meta name="theme-color" content="#1a3fcc">
   <title>Registro · Kiddie Kolors</title>
+
+  <!-- Favicon SVG — se ve en la pestaña del navegador -->
+  <link rel="icon" type="image/svg+xml" href="imgs/kiddie-logo.svg">
+  <link rel="alternate icon" href="imgs/kiddie-logo.svg">
 
   <!-- Roboto -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,147 +21,174 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
   <!-- App styles -->
-  <link rel="stylesheet" href="Styles.css">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
   <!-- ══ HEADER ══ -->
   <header class="app-header">
     <div class="brand">
-      <img
-        src="imgs/kiddie-logo.png"
-        alt="Kiddie Kolors"
-        class="brand-logo"
-      >
-      <div class="brand-text">
-        <span class="brand-name">Kiddie Kolors</span>
-        <span class="brand-sub">Centro Médico · Visitas</span>
-      </div>
+      <img src="imgs/kiddie-logo.png" alt="Kiddie Kolors" class="brand-logo">
+      <div class="brand-divider"></div>
+      <span class="brand-sub">Centro Médico · Visitas</span>
     </div>
   </header>
 
-  <!-- ══ MAIN ══ -->
-  <main class="app-main">
+  <!-- ══ LAYOUT PC: sidebar + contenido ══ -->
+  <div class="app-layout">
 
-    <!-- Progress dots -->
-    <div class="progress-dots" id="progressDots">
-      <span class="dot active" data-step="0"></span>
-      <span class="dot" data-step="1"></span>
-      <span class="dot" data-step="2"></span>
-    </div>
-
-    <!-- ── STEP 0: Nombre ── -->
-    <section class="step" id="step0" data-step="0">
-      <div class="step-eyebrow">Paso 1 de 2</div>
-      <h2 class="step-title">¿Cuál es tu nombre?</h2>
-      <p class="step-hint">Escríbelo como aparece en tu registro</p>
-
-      <div class="field-group">
-        <div class="field-icon"><i class="ph ph-user"></i></div>
-        <input
-          id="inputNombre"
-          type="text"
-          class="field-input"
-          placeholder="Nombre y apellido"
-          autocomplete="off"
-          spellcheck="false"
-          enterkeyhint="next"
-        >
-        <div class="field-error" id="errNombre">
-          <i class="ph ph-warning-circle"></i>
-          <span>Ingresa tu nombre completo</span>
-        </div>
-      </div>
-
-      <button class="btn-primary" id="btnNombre">
-        <span>Continuar</span>
-        <i class="ph ph-arrow-right"></i>
-      </button>
-    </section>
-
-    <!-- ── STEP 1: SAP ── -->
-    <section class="step hidden" id="step1" data-step="1">
-      <div class="step-eyebrow">Paso 2 de 2</div>
-      <h2 class="step-title">Código SAP</h2>
-      <p class="step-hint">Ingresa el código SAP del médico que visitas</p>
-
-      <div class="field-group">
-        <div class="field-icon"><i class="ph ph-identification-card"></i></div>
-        <input
-          id="inputSAP"
-          type="text"
-          class="field-input"
-          placeholder="Ej. 00123456"
-          autocomplete="off"
-          inputmode="text"
-          enterkeyhint="done"
-        >
-        <div class="field-error" id="errSAP">
-          <i class="ph ph-warning-circle"></i>
-          <span>Ingresa el código SAP</span>
-        </div>
-      </div>
-
-      <button class="btn-primary" id="btnSAP">
-        <span>Confirmar llegada</span>
-        <i class="ph ph-check"></i>
-      </button>
-
-      <button class="btn-back" id="btnBack">
-        <i class="ph ph-arrow-left"></i>
-        <span>Volver</span>
-      </button>
-    </section>
-
-    <!-- ── STEP 2: Verificando ── -->
-    <section class="step hidden" id="step2" data-step="2">
-      <div class="verifying-wrap">
-        <div class="spinner-ring"></div>
-        <p class="verifying-text">Verificando tu registro…</p>
-      </div>
-    </section>
-
-    <!-- ── STEP 3: Éxito ── -->
-    <section class="step hidden" id="step3" data-step="3">
-      <div class="success-wrap">
-        <div class="success-icon">
-          <i class="ph ph-check-circle"></i>
-        </div>
-        <h2 class="success-title">¡Gracias por visitarnos!</h2>
-        <p class="success-msg">
-          Te esperamos en una próxima ocasión en<br>
-          <strong>Kiddie Kolors</strong>
+    <!-- Sidebar solo visible en PC -->
+    <aside class="app-sidebar">
+      <div class="sidebar-inner">
+        <img src="imgs/kiddie-logo.svg" alt="Kiddie Kolors" class="sidebar-logo">
+        <h2 class="sidebar-title">Registro de visita</h2>
+        <p class="sidebar-desc">
+          Completa los dos campos para confirmar tu asistencia al evento de hoy en el Centro Médico.
         </p>
-        <div class="success-meta">
-          <i class="ph ph-user-check"></i>
-          <span id="confirmedName"></span>
-          <span class="dot-sep">·</span>
-          <span id="confirmedTime"></span>
+        <div class="sidebar-steps">
+          <div class="sidebar-step">
+            <div class="sidebar-step-num">1</div>
+            <span>Tu nombre completo</span>
+          </div>
+          <div class="sidebar-step">
+            <div class="sidebar-step-num">2</div>
+            <span>Código SAP del médico</span>
+          </div>
+          <div class="sidebar-step done" id="sidebarStepDone">
+            <div class="sidebar-step-num check"><i class="ph ph-check"></i></div>
+            <span>Confirmado</span>
+          </div>
+        </div>
+        <div class="sidebar-footer">
+          <i class="ph ph-lock-simple"></i>
+          Datos registrados de forma segura
         </div>
       </div>
-    </section>
+    </aside>
 
-    <!-- ── STEP 4: Error ── -->
-    <section class="step hidden" id="step4" data-step="4">
-      <div class="error-wrap">
-        <div class="error-icon">
-          <i class="ph ph-x-circle"></i>
+    <!-- ══ MAIN ══ -->
+    <main class="app-main">
+
+      <!-- Progress dots (solo móvil) -->
+      <div class="progress-dots" id="progressDots">
+        <span class="dot active" data-step="0"></span>
+        <span class="dot" data-step="1"></span>
+        <span class="dot" data-step="2"></span>
+      </div>
+
+      <!-- ── STEP 0: Nombre ── -->
+      <section class="step" id="step0">
+        <div class="step-eyebrow">Paso 1 de 2</div>
+        <h2 class="step-title">¿Cuál es tu nombre?</h2>
+        <p class="step-hint">Escríbelo como aparece en tu registro</p>
+
+        <div class="field-group">
+          <div class="field-icon"><i class="ph ph-user"></i></div>
+          <input
+            id="inputNombre"
+            type="text"
+            class="field-input"
+            placeholder="Nombre y apellido"
+            autocomplete="off"
+            spellcheck="false"
+            enterkeyhint="next"
+          >
+          <div class="field-error" id="errNombre">
+            <i class="ph ph-warning-circle"></i>
+            <span>Ingresa tu nombre completo</span>
+          </div>
         </div>
-        <h2 class="error-title">No encontrado</h2>
-        <p class="error-msg" id="errorMsg">
-          No encontramos ese nombre ni código SAP en la lista.
-          Verifica los datos o consulta con el personal.
-        </p>
-        <button class="btn-primary" id="btnRetry">
-          <i class="ph ph-arrow-clockwise"></i>
-          <span>Intentar de nuevo</span>
+
+        <button class="btn-primary" id="btnNombre">
+          <span>Continuar</span>
+          <i class="ph ph-arrow-right"></i>
         </button>
-      </div>
-    </section>
+      </section>
 
-  </main>
+      <!-- ── STEP 1: SAP ── -->
+      <section class="step hidden" id="step1">
+        <div class="step-eyebrow">Paso 2 de 2</div>
+        <h2 class="step-title">Código SAP</h2>
+        <p class="step-hint">Ingresa el código SAP del médico que visitas</p>
 
-  <!-- ══ FOOTER ══ -->
+        <div class="field-group">
+          <div class="field-icon"><i class="ph ph-identification-card"></i></div>
+          <input
+            id="inputSAP"
+            type="text"
+            class="field-input"
+            placeholder="Ej. 00123456"
+            autocomplete="off"
+            inputmode="text"
+            enterkeyhint="done"
+          >
+          <div class="field-error" id="errSAP">
+            <i class="ph ph-warning-circle"></i>
+            <span>Ingresa el código SAP</span>
+          </div>
+        </div>
+
+        <button class="btn-primary" id="btnSAP">
+          <span>Confirmar llegada</span>
+          <i class="ph ph-check"></i>
+        </button>
+
+        <button class="btn-back" id="btnBack">
+          <i class="ph ph-arrow-left"></i>
+          <span>Volver</span>
+        </button>
+      </section>
+
+      <!-- ── STEP 2: Verificando ── -->
+      <section class="step hidden" id="step2">
+        <div class="verifying-wrap">
+          <div class="spinner-ring"></div>
+          <p class="verifying-text">Verificando tu registro…</p>
+        </div>
+      </section>
+
+      <!-- ── STEP 3: Éxito ── -->
+      <section class="step hidden" id="step3">
+        <div class="success-wrap">
+          <div class="success-icon">
+            <i class="ph ph-check-circle"></i>
+          </div>
+          <h2 class="success-title">¡Gracias por visitarnos!</h2>
+          <p class="success-msg">
+            Te esperamos en una próxima ocasión en<br>
+            <strong>Kiddie Kolors</strong>
+          </p>
+          <div class="success-meta">
+            <i class="ph ph-user-check"></i>
+            <span id="confirmedName"></span>
+            <span class="dot-sep">·</span>
+            <span id="confirmedTime"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── STEP 4: Error ── -->
+      <section class="step hidden" id="step4">
+        <div class="error-wrap">
+          <div class="error-icon">
+            <i class="ph ph-x-circle"></i>
+          </div>
+          <h2 class="error-title">No encontrado</h2>
+          <p class="error-msg">
+            No encontramos ese nombre ni código SAP en la lista.
+            Verifica los datos o consulta con el personal.
+          </p>
+          <button class="btn-primary" id="btnRetry">
+            <i class="ph ph-arrow-clockwise"></i>
+            <span>Intentar de nuevo</span>
+          </button>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ══ FOOTER (móvil) ══ -->
   <footer class="app-footer">
     <i class="ph ph-lock-simple"></i>
     Datos registrados de forma segura · Uso interno
@@ -169,6 +200,5 @@
   <script src="js/device.js"></script>
   <script src="js/api.js"></script>
   <script src="js/app.js"></script>
-
 </body>
 </html>

@@ -5,26 +5,18 @@
 
 const App = (() => {
 
-  // ── Estado ──────────────────────────────────────
   const state = {
     nombre:      "",
     sap:         "",
     currentStep: 0,
-    direction:   "forward",   // "forward" | "back"
   };
 
-  // ── Refs DOM ─────────────────────────────────────
   const $ = id => document.getElementById(id);
 
-  const steps = {
-    0: $("step0"),
-    1: $("step1"),
-    2: $("step2"),
-    3: $("step3"),
-    4: $("step4"),
-  };
+  const steps = { 0: $("step0"), 1: $("step1"), 2: $("step2"), 3: $("step3"), 4: $("step4") };
 
   const dots          = document.querySelectorAll(".dot");
+  const sidebarSteps  = document.querySelectorAll(".sidebar-step");
   const inputNombre   = $("inputNombre");
   const inputSAP      = $("inputSAP");
   const errNombre     = $("errNombre");
@@ -37,44 +29,47 @@ const App = (() => {
   const confirmedTime = $("confirmedTime");
   const progressDots  = $("progressDots");
 
-  // ── Navegación entre pasos ────────────────────────
+  // ── Navegar entre pasos ──────────────────────────
   function goTo(stepIndex, dir = "forward") {
     const current = steps[state.currentStep];
     const next    = steps[stepIndex];
     if (!next) return;
 
-    state.direction  = dir;
     state.currentStep = stepIndex;
 
-    // Clase de animación según dirección
     const animClass = dir === "forward" ? "anim-right" : "anim-left";
 
-    // Oculta el actual
     current.classList.add("hidden");
     current.classList.remove("anim-right", "anim-left", "anim-fade");
 
-    // Muestra el siguiente con animación
     next.classList.remove("hidden", "anim-right", "anim-left", "anim-fade");
-    // Forzar reflow para que la animación arranque
     void next.offsetWidth;
     next.classList.add(stepIndex >= 2 ? "anim-fade" : animClass);
 
-    // Actualiza dots (solo para pasos 0 y 1)
     updateDots(stepIndex);
+    updateSidebar(stepIndex);
 
-    // Focus automático
     if (stepIndex === 0) inputNombre.focus();
     if (stepIndex === 1) inputSAP.focus();
   }
 
+  // ── Dots (móvil) ────────────────────────────────
   function updateDots(stepIndex) {
-    // Oculta dots en pasos de resultado
     progressDots.style.visibility = stepIndex <= 1 ? "visible" : "hidden";
-
     dots.forEach((dot, i) => {
       dot.classList.remove("active", "done");
-      if (i < stepIndex)       dot.classList.add("done");
+      if (i < stepIndex)        dot.classList.add("done");
       else if (i === stepIndex) dot.classList.add("active");
+    });
+  }
+
+  // ── Sidebar (PC) ─────────────────────────────────
+  function updateSidebar(stepIndex) {
+    sidebarSteps.forEach((el, i) => {
+      el.classList.remove("active-step", "done");
+      if (stepIndex >= 3 && i === 2)       el.classList.add("done");        // confirmado
+      else if (i === stepIndex && i <= 1)  el.classList.add("active-step"); // paso actual
+      else if (i < stepIndex && i <= 1)    el.classList.add("done");        // paso completado
     });
   }
 
@@ -103,14 +98,10 @@ const App = (() => {
     input.classList.add("has-error");
     errEl.querySelector("span").textContent = msg;
     errEl.classList.add("visible");
-
-    // Vibración sutil en móvil
-    if (navigator.vibrate) navigator.vibrate(60);
-
-    // Shake animation inline
     input.style.animation = "none";
     void input.offsetWidth;
     input.style.animation = "shake .3s ease";
+    if (navigator.vibrate) navigator.vibrate(60);
   }
 
   function clearFieldError(input, errEl) {
@@ -118,7 +109,7 @@ const App = (() => {
     errEl.classList.remove("visible");
   }
 
-  // ── Flujo principal ──────────────────────────────
+  // ── Flujo ────────────────────────────────────────
   function onNombreContinue() {
     if (!validateNombre()) return;
     state.nombre = inputNombre.value.trim();
@@ -129,29 +120,32 @@ const App = (() => {
     if (!validateSAP()) return;
     state.sap = inputSAP.value.trim();
 
-    goTo(2, "forward"); // pantalla de verificando
+    goTo(2, "forward");
 
-    // Espera mínima para evitar flash
-    const [result] = await Promise.all([
-      API.buscar(state.nombre, state.sap, Device.info),
-      wait(CONFIG.MIN_VERIFY_MS),
-    ]);
+    try {
+      const [result] = await Promise.all([
+        API.buscar(state.nombre, state.sap, Device.info),
+        wait(CONFIG.MIN_VERIFY_MS),
+      ]);
 
-    if (!result.encontrado) {
+      if (!result.encontrado) {
+        goTo(4, "forward");
+        return;
+      }
+
+      if (!result.yaConfirmado) {
+        await API.confirmar(result.fila, Device.info);
+      }
+
+      const hora = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
+      confirmedName.textContent = result.nombre;
+      confirmedTime.textContent = hora;
+      goTo(3, "forward");
+
+    } catch (err) {
+      console.error(err);
       goTo(4, "forward");
-      return;
     }
-
-    // Si ya confirmó antes, igual mostramos éxito
-    if (!result.yaConfirmado) {
-      await API.confirmar(result.fila, Device.info);
-    }
-
-    // Pantalla de éxito
-    const hora = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
-    confirmedName.textContent = result.nombre;
-    confirmedTime.textContent = hora;
-    goTo(3, "forward");
   }
 
   function onBack() {
@@ -160,7 +154,6 @@ const App = (() => {
   }
 
   function onRetry() {
-    // Resetea todo
     inputNombre.value = "";
     inputSAP.value    = "";
     state.nombre      = "";
@@ -170,7 +163,6 @@ const App = (() => {
     goTo(0, "back");
   }
 
-  // ── Helpers ──────────────────────────────────────
   function wait(ms) {
     return new Promise(r => setTimeout(r, ms));
   }
@@ -182,34 +174,16 @@ const App = (() => {
     btnBack.addEventListener("click", onBack);
     btnRetry.addEventListener("click", onRetry);
 
-    inputNombre.addEventListener("keydown", e => {
-      if (e.key === "Enter") onNombreContinue();
-    });
+    inputNombre.addEventListener("keydown", e => { if (e.key === "Enter") onNombreContinue(); });
+    inputSAP.addEventListener("keydown",    e => { if (e.key === "Enter") onSAPConfirm(); });
 
-    inputSAP.addEventListener("keydown", e => {
-      if (e.key === "Enter") onSAPConfirm();
-    });
-
-    // Limpiar error al escribir
     inputNombre.addEventListener("input", () => clearFieldError(inputNombre, errNombre));
     inputSAP.addEventListener("input",    () => clearFieldError(inputSAP, errSAP));
   }
 
   // ── Init ─────────────────────────────────────────
   function init() {
-    // Agrega keyframe de shake al document
-    const style = document.createElement("style");
-    style.textContent = `
-      @keyframes shake {
-        0%,100% { transform: translateX(0); }
-        20%      { transform: translateX(-6px); }
-        40%      { transform: translateX(6px); }
-        60%      { transform: translateX(-4px); }
-        80%      { transform: translateX(4px); }
-      }
-    `;
-    document.head.appendChild(style);
-
+    updateSidebar(0);
     bindEvents();
     inputNombre.focus();
   }
@@ -217,5 +191,4 @@ const App = (() => {
   return { init };
 })();
 
-// Arranca cuando el DOM está listo
 document.addEventListener("DOMContentLoaded", App.init);
