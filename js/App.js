@@ -1,19 +1,18 @@
 /**
- * app.js
- * Lógica principal: flujo de pasos, validación, animaciones y estado.
+ * app.js — flujo de pasos, validación, animaciones
+ * Usa window.App para evitar conflictos si el script carga doble.
  */
 
-const App = (() => {
+window.App = (() => {
 
-  const state = {
-    nombre:      "",
-    sap:         "",
-    currentStep: 0,
-  };
+  const state = { nombre: "", sap: "", currentStep: 0 };
 
   const $ = id => document.getElementById(id);
 
-  const steps = { 0: $("step0"), 1: $("step1"), 2: $("step2"), 3: $("step3"), 4: $("step4") };
+  const steps = {
+    0: $("step0"), 1: $("step1"),
+    2: $("step2"), 3: $("step3"), 4: $("step4"),
+  };
 
   const dots          = document.querySelectorAll(".dot");
   const sidebarSteps  = document.querySelectorAll(".sidebar-step");
@@ -43,7 +42,7 @@ const App = (() => {
     current.classList.remove("anim-right", "anim-left", "anim-fade");
 
     next.classList.remove("hidden", "anim-right", "anim-left", "anim-fade");
-    void next.offsetWidth;
+    void next.offsetWidth; // forzar reflow
     next.classList.add(stepIndex >= 2 ? "anim-fade" : animClass);
 
     updateDots(stepIndex);
@@ -53,7 +52,7 @@ const App = (() => {
     if (stepIndex === 1) inputSAP.focus();
   }
 
-  // ── Dots (móvil) ────────────────────────────────
+  // ── Dots móvil ──────────────────────────────────
   function updateDots(stepIndex) {
     progressDots.style.visibility = stepIndex <= 1 ? "visible" : "hidden";
     dots.forEach((dot, i) => {
@@ -63,13 +62,13 @@ const App = (() => {
     });
   }
 
-  // ── Sidebar (PC) ─────────────────────────────────
+  // ── Sidebar PC ──────────────────────────────────
   function updateSidebar(stepIndex) {
     sidebarSteps.forEach((el, i) => {
       el.classList.remove("active-step", "done");
-      if (stepIndex >= 3 && i === 2)       el.classList.add("done");        // confirmado
-      else if (i === stepIndex && i <= 1)  el.classList.add("active-step"); // paso actual
-      else if (i < stepIndex && i <= 1)    el.classList.add("done");        // paso completado
+      if      (stepIndex >= 3 && i === 2)     el.classList.add("done");
+      else if (i === stepIndex && i <= 1)     el.classList.add("active-step");
+      else if (i < stepIndex  && i <= 1)     el.classList.add("done");
     });
   }
 
@@ -123,9 +122,11 @@ const App = (() => {
     goTo(2, "forward");
 
     try {
+      const deviceInfo = window.Device ? window.Device.info : "Desconocido";
+
       const [result] = await Promise.all([
-        API.buscar(state.nombre, state.sap, Device.info),
-        wait(CONFIG.MIN_VERIFY_MS),
+        window.API.buscar(state.nombre, state.sap, deviceInfo),
+        wait(window.CONFIG.MIN_VERIFY_MS),
       ]);
 
       if (!result.encontrado) {
@@ -134,7 +135,7 @@ const App = (() => {
       }
 
       if (!result.yaConfirmado) {
-        await API.confirmar(result.fila, Device.info);
+        await window.API.confirmar(result.fila, deviceInfo);
       }
 
       const hora = new Date().toLocaleTimeString("es", { hour: "2-digit", minute: "2-digit" });
@@ -143,7 +144,7 @@ const App = (() => {
       goTo(3, "forward");
 
     } catch (err) {
-      console.error(err);
+      console.error("Error en confirmación:", err);
       goTo(4, "forward");
     }
   }
@@ -183,6 +184,22 @@ const App = (() => {
 
   // ── Init ─────────────────────────────────────────
   function init() {
+    // Keyframe shake
+    if (!document.getElementById("kk-shake-style")) {
+      const style = document.createElement("style");
+      style.id = "kk-shake-style";
+      style.textContent = `
+        @keyframes shake {
+          0%,100% { transform: translateX(0); }
+          20%      { transform: translateX(-6px); }
+          40%      { transform: translateX(6px); }
+          60%      { transform: translateX(-4px); }
+          80%      { transform: translateX(4px); }
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
     updateSidebar(0);
     bindEvents();
     inputNombre.focus();
@@ -191,4 +208,9 @@ const App = (() => {
   return { init };
 })();
 
-document.addEventListener("DOMContentLoaded", App.init);
+document.addEventListener("DOMContentLoaded", () => {
+  // Evita doble init si el script cargó dos veces
+  if (window.__kkAppInited) return;
+  window.__kkAppInited = true;
+  window.App.init();
+});

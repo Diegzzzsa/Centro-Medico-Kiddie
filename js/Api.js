@@ -4,7 +4,7 @@
  * Todas las llamadas al backend pasan por aquí.
  */
 
-const API = (() => {
+window.API = (() => {
 
   async function call(params) {
     const url = new URL(CONFIG.APPS_SCRIPT_URL);
